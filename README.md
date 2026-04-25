@@ -102,4 +102,36 @@ Blacklisted regions - это участки генома (центромеры, 
     !bedtools intersect -v -abam bowtie2_res_new/res_QJG2.bam -b hg38-blacklist.v2.bed \
         > bowtie2_res_new/res_QJG2_filtered.bam
 
+#### Удаляем PCR реплики через picard removeduplicates
+Перед тем как удалить дубликаты пцр, необходимо отсортировать образцы по координатам
+
+    !samtools sort -o bowtie2_res_new/res_QJG2_sorted.bam \
+                   bowtie2_res_new/res_QJG2_filtered.bam
+                   #так для трех образцов
+
+После удаляем дубликаты и получаем 3 итоговых для выявления пиков файла .dedub
+
+    !picard MarkDuplicates \
+        I=bowtie2_res_new/res_QJG2_sorted.bam \
+        O=bowtie2_res_new/res_QJG2_dedup.bam \
+        M=bowtie2_res_new/res_QJG2_dup_metrics.txt \
+        REMOVE_DUPLICATES=true
+    !samtools index bowtie2_res_new/res_QJG2_dedup.bam
+    
+    !picard MarkDuplicates \
+        I=bowtie2_res_new/res_BEQ2_sorted.bam \
+        O=bowtie2_res_new/res_BEQ2_dedup.bam \
+        M=bowtie2_res_new/res_BEQ2_dup_metrics.txt \
+        REMOVE_DUPLICATES=true
+    !samtools index bowtie2_res_new/res_BEQ2_dedup.bam
+    
+    !picard MarkDuplicates \
+        I=bowtie2_res_new/res_KDN2_sorted.bam \
+        O=bowtie2_res_new/res_KDN2_dedup.bam \
+        M=bowtie2_res_new/res_KDN2_dup_metrics.txt \
+        REMOVE_DUPLICATES=true
+    !samtools index bowtie2_res_new/res_KDN2_dedup.bam
+
+
+
 
