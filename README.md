@@ -49,6 +49,29 @@ Sequences flagged as poor quality по нулям, что уже хорошо, �
 На графиках Per base sequence quality качество падает всего на 1-2 балла на 3' конце, нет резких дропов и изменений, качество для всех трех образцов сохраняется на уровне от 32 до 36. При качестве выше 30 это около 1 ошибки на 1000 чтений, что является примером эталонного качества чтений. \
 На основе анализа отчетов fastqc подрезания делать не буду, так как образцы высокого качества. 
 
+#### Выравнивание на хромосому
+
+    !wget https://hgdownload.soe.ucsc.edu/goldenPath/hg38/chromosomes/chr14.fa.gz
+    !gzip -d chr14.fa.gz
+    
+    %%time
+    !bowtie2  -p 2 \
+              -x chromosome_index \
+              -U ENCFF410QJG.fastq \
+              -S bowtie2_res_new/res_QJG2.sam
+    
+    %%time
+    !bowtie2  -p 2 \
+              -x chromosome_index \
+              -U ENCFF705BEQ.fastq \
+              -S bowtie2_res_new/res_BEQ2.sam
+    
+    %%time
+    !bowtie2  -p 2 \
+              -x chromosome_index \
+              -U ENCFF612KDN.fastq \
+              -S bowtie2_res_new/res_KDN2.sam
+
 Для выравнивания на хромосому была выбрана chr14. \
 В результате выравнивания были полученя 3 файла sam (которые далее были преобразованы в bam) и следующие результаты выравнивания
 | QJG                                            | BEQ                                         | KDN (control)                               |
@@ -64,7 +87,19 @@ Sequences flagged as poor quality по нулям, что уже хорошо, �
 Однако 14-я хромосома составляет 3-4% от всего генома, однако учитывая что мы работаем с ChID-seq, не ожидалось увидеть близкий к этому уровень выравнивания.
 Для ChIP-seq данные распределены неравномерно и обогащены в специфических регионах, что объясняет наблюдаемый уровень выравнивания (16–23%).Риды онцентрируются в активных регионах, генах и пиках. 
 
+#### Filter out blacklisted regions
+Скачиваем hg38-blacklist.v2.bed.gz, так как мы работаем с hg38 \
+Blacklisted regions - это участки генома (центромеры, теломеры, повторы и тд), которые артефактно накапливают риды в любом ChIP-seq независимо от антитела. ENCODE публикует готовые BED-файлы с блеклистед регионами для hg38. \
+без этого шага MACS2 найдёт "пики" в центромерах и это может быть не биологическим сигналом, потому что это может быть артефактом картирования.
 
-
+    !wget https://github.com/Boyle-Lab/Blacklist/raw/master/lists/hg38-blacklist.v2.bed.gz
+    !gzip -d hg38-blacklist.v2.bed.gz
+    
+    !bedtools intersect -v -abam bowtie2_res_new/res_KDN2.bam -b hg38-blacklist.v2.bed \
+        > bowtie2_res_new/res_KDN2_filtered.bam
+    !bedtools intersect -v -abam bowtie2_res_new/res_BEQ2.bam -b hg38-blacklist.v2.bed \
+        > bowtie2_res_new/res_BEQ2_filtered.bam
+    !bedtools intersect -v -abam bowtie2_res_new/res_QJG2.bam -b hg38-blacklist.v2.bed \
+        > bowtie2_res_new/res_QJG2_filtered.bam
 
 
