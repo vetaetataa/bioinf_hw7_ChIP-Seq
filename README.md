@@ -277,3 +277,53 @@ ENCFF549JUT.bed.gz - для QJG
 
 Триметилирование лизина 9 гистона H3 является репрессирующей транскрипцию меткой. В начале видно явное истощение сигнала H3K9me3 на TSS, получается что метка отсуствует на промоторах. H3K9me3 обычно находится в телах неактивных генов или межгенных регионах. Если бы была активирующая метка, то не было бы провала на зоне TSS, был бы острый пик. 
 
+### Бонусная часть 2 
+Посмотрим сколько пиков сошлись между двумя репликами.
+
+    !bedtools intersect \
+        -a NA_peaks_BEQ.broadPeak \
+        -b NA_peaks_QJG.broadPeak \
+        -u > reproducible_peaks.bed
+    
+    !wc -l reproducible_peaks.bed
+
+3365 пиков сошлись!
+
+    bed <- read.table("reproducible_peaks.bed", header = FALSE)
+    bed$length <- bed$V3 - bed$V2
+    bed$length_bin <- cut(bed$length,
+                          breaks = c(0, 1000, 5000, 10000, 50000, Inf))
+    len_counts <- as.data.frame(table(bed$length_bin))
+    ggplot(len_counts, aes(x = Var1, y = Freq)) +
+      geom_bar(stat = "identity") +
+      theme_minimal() +
+      labs(
+        title = "Peak length distribution",
+        x = "Length bins",
+        y = "Count"
+      )
+<img width="300" height="350" alt="Screenshot 2026-04-26 at 23 28 41" src="https://github.com/user-attachments/assets/a50873f8-6626-48fc-8515-f43af95ba28c" />
+
+    BiocManager::install(c(
+      "ChIPseeker",
+      "GenomicRanges",
+      "TxDb.Hsapiens.UCSC.hg38.knownGene",
+      "org.Hs.eg.db"
+    ))
+    library(ChIPseeker)
+    library(GenomicRanges)
+    library(TxDb.Hsapiens.UCSC.hg38.knownGene)
+    library(org.Hs.eg.db)
+    peak <- readPeakFile("reproducible_peaks.bed")
+    peakAnno <- annotatePeak(
+      peak,
+      TxDb = TxDb.Hsapiens.UCSC.hg38.knownGene,
+      tssRegion = c(-3000, 3000),
+      annoDb = "org.Hs.eg.db",
+      verbose = FALSE
+    )
+    plotAnnoPie(peakAnno)
+    plotAnnoBar(peakAnno)
+    
+<img width="447" height="384" alt="image" src="https://github.com/user-attachments/assets/7176ebd5-9f00-4aaa-8198-816ba47ff224" />
+<img width="449" height="529" alt="image" src="https://github.com/user-attachments/assets/ff15b727-3e86-46a4-8ac0-c9a4cc863194" />
