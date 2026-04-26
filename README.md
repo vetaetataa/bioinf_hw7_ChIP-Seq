@@ -325,5 +325,8 @@ ENCFF549JUT.bed.gz - для QJG
     plotAnnoPie(peakAnno)
     plotAnnoBar(peakAnno)
     
-<img width="447" height="384" alt="image" src="https://github.com/user-attachments/assets/7176ebd5-9f00-4aaa-8198-816ba47ff224" />
-<img width="449" height="529" alt="image" src="https://github.com/user-attachments/assets/ff15b727-3e86-46a4-8ac0-c9a4cc863194" />
+|<img width="300" height="230" alt="image" src="https://github.com/user-attachments/assets/7176ebd5-9f00-4aaa-8198-816ba47ff224" />|<img width="230" height="200" alt="image" src="https://github.com/user-attachments/assets/ff15b727-3e86-46a4-8ac0-c9a4cc863194" />|
+|---|---|
+|piechart|barchart|
+
+Основная часть пиков - в интронах и межгенных регионах, 90% пиков в зоне вне промотеров. Это значит что сигнал не связан с активной транскрипцией, что оответствует ожидаемому профилю для гистоновой метки H3K9me3, ассоциированной с гетерохроматином и репрессией транскрипции. Полученные результаты свидетельствуют о корректности проведённого анализа и биологической согласованности данных.
