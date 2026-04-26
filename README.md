@@ -167,6 +167,58 @@ Blacklisted regions - это участки генома (центромеры, 
 ENCFF314NWK.bed.gz - для BEQ \
 ENCFF549JUT.bed.gz - для QJG
 
+Через interevene не получилось, сделала через r и пакет VennDiagram and GenomicRanges
+
+    library(GenomicRanges)
+    bed1 <- read.table("ENCFF549JUT.bed.gz", header = FALSE)
+    bed2 <- read.table("NA_peaks_QJG.broadPeak", header = FALSE)
+    gr1 <- GRanges(seqnames = bed1$V1,
+                   ranges = IRanges(start = bed1$V2, end = bed1$V3))
+    gr2 <- GRanges(seqnames = bed2$V1,
+                   ranges = IRanges(start = bed2$V2, end = bed2$V3))
+    overlaps <- findOverlaps(gr1, gr2)
+    common <- length(unique(queryHits(overlaps)))
+    only1 <- length(gr1) - common
+    only2 <- length(gr2) - common
+    library(VennDiagram)
+    venn.diagram(
+      x = list(
+        ENCODE = 1:length(gr1),
+        My_peaks = 1:length(gr2)
+      ),
+      category.names = c("ENCODE", "My_peaks"),
+      filename = "venn_QJG2.png"
+    )
+
+    library(GenomicRanges)
+    bed1 <- read.table("ENCFF314NWK.bed.gz", header = FALSE)
+    bed2 <- read.table("NA_peaks_BEQ.broadPeak", header = FALSE)
+    gr1 <- GRanges(seqnames = bed1$V1,
+                   ranges = IRanges(start = bed1$V2, end = bed1$V3))
+    gr2 <- GRanges(seqnames = bed2$V1,
+                   ranges = IRanges(start = bed2$V2, end = bed2$V3))
+    overlaps <- findOverlaps(gr1, gr2)
+    common <- length(unique(queryHits(overlaps)))
+    only1 <- length(gr1) - common
+    only2 <- length(gr2) - common
+    library(VennDiagram)
+    venn.diagram(
+          x = list(
+            ENCODE = 1:length(gr1),
+            My_peaks = 1:length(gr2)
+          ),
+          category.names = c("ENCODE", "My_peaks"),
+          filename = "venn_BEQ.png"
+        )
+
+В аутпуте получились следующие диаграммы Венна:
+|<img width="300" height="300" alt="image" src="https://github.com/user-attachments/assets/341fca86-f962-42cc-afef-7891655a8524" />|<img width="300" height="300" alt="image" src="https://github.com/user-attachments/assets/30e94367-99d7-4922-85e9-ec6c7e29a305" />|
+|-------------|-----------|
+| QJG | BEQ|
+
+Несмотря на то, что в обоих случаях использовались broadPeak-аннотации, пики из базы ENCODE оказались значительно шире и многочисленнее. Это объясняется тем, что данные ENCODE получены при более глубоком секвенировании и с использованием оптимизированных и более длинныз пайплайнов, что позволяет выявлять протяжённые домены обогащения сигнала. \
+Плюсом к этому в данном анализе выравнивание проводилось только на одну хромосому, что привело к потере части ридов и искажению оценки фонового сигнала. Это особенно критично для метки H3K9me3, которая формирует широкие домены гетерохроматина и требует анализа в масштабе всего генома. В результате широкие домены были фрагментированы на более узкие участки, что привело к уменьшению длины пиков. \
+Наиболее высокие пики отобразились и заметчились, остальные были упущены. 
 
 
 ### Бонусная часть 1
@@ -218,4 +270,10 @@ ENCFF549JUT.bed.gz - для QJG
      --regionsLabel 'genes' \
      --heatmapHeight 15 \
      --plotTitle 'ngs_plot' &
+В результате получилось 2 графика. На генерацию каждого ушло по 2,5 часа. 
+|<img width="168" height="655" alt="image" src="https://github.com/user-attachments/assets/61422a67-4488-4a28-a9f4-13e3ed37e627" />| <img width="193" height="656" alt="image" src="https://github.com/user-attachments/assets/3edf646a-a135-49d0-84c4-21c39f75f718" />|<img width="559" height="586" alt="image" src="https://github.com/user-attachments/assets/3f01bc4d-f681-40de-b5d0-1b7d22fb8ad2" />|
+|----|---|----|
+| QJG | BEQ| эталон |
+
+Триметилирование лизина 9 гистона H3 является репрессирующей транскрипцию меткой. В начале видно явное истощение сигнала H3K9me3 на TSS, получается что метка отсуствует на промоторах. H3K9me3 обычно находится в телах неактивных генов или межгенных регионах. Если бы была активирующая метка, то не было бы провала на зоне TSS, был бы острый пик. 
 
