@@ -87,6 +87,8 @@ Sequences flagged as poor quality по нулям, что уже хорошо, �
 Однако 14-я хромосома составляет 3-4% от всего генома, однако учитывая что мы работаем с ChID-seq, не ожидалось увидеть близкий к этому уровень выравнивания.
 Для ChIP-seq данные распределены неравномерно и обогащены в специфических регионах, что объясняет наблюдаемый уровень выравнивания (16–23%).Риды онцентрируются в активных регионах, генах и пиках. 
 
+    После файлы были переформатированы в bam (3 файла прикреплены в папке data в формате res_XXX.bam)
+
 #### Filter out blacklisted regions
 Скачиваем hg38-blacklist.v2.bed.gz, так как мы работаем с hg38 \
 Blacklisted regions - это участки генома (центромеры, теломеры, повторы и тд), которые артефактно накапливают риды в любом ChIP-seq независимо от антитела. ENCODE публикует готовые BED-файлы с блеклистед регионами для hg38. \
@@ -103,7 +105,7 @@ Blacklisted regions - это участки генома (центромеры, 
         > bowtie2_res_new/res_QJG2_filtered.bam
 
 #### Удаляем PCR реплики через picard removeduplicates
-Перед тем как удалить дубликаты пцр, необходимо отсортировать образцы по координатам
+Перед тем как удалить дубликаты пцр, необходимо отсортировать образцы по координатам. В аутпуте получаем 3 файла ф ормате res_ХХХ_sorted.bam
 
     !samtools sort -o bowtie2_res_new/res_QJG2_sorted.bam \
                    bowtie2_res_new/res_QJG2_filtered.bam
@@ -132,6 +134,88 @@ Blacklisted regions - это участки генома (центромеры, 
         REMOVE_DUPLICATES=true
     !samtools index bowtie2_res_new/res_KDN2_dedup.bam
 
+#### Peak calling
+Теперь файлы готовы для того, чтобы прогнать через macs2 и получить файлы с пиками. \
+-t анализируемая реплика
+-с конрольный образец 
+
+    !macs2 callpeak --broad -t bowtie2_res_new/res_QJG_filtered.sam \
+        -c bowtie2_res_new/res_KDN_filtered.sam \
+     	  -f SAM \
+    	  --outdir bowtie2_res_new
+    !macs2 callpeak --broad -t bowtie2_res_new/res_BEQ_filtered.sam \
+        -c bowtie2_res_new/res_KDN_filtered.sam \
+     	  -f SAM \
+    	  --outdir bowtie2_res_new
+В аутпуте получаем по 4 файла на реплику: NA_model.r, NA_peaks.broadPeak, NA_peaks.gappedPeak, NA_peaks.xsl.
+
+    !wc -l *.broadPeak
+    ---------------------------
+    3986 NA_peaks_BEQ.broadPeak
+    5327 NA_peaks_QJG.broadPeak
+
+Для получения графиков пиков буду использовать файлы с r скриптом для каждой из реплик. \
+Для BEQ:
+<img width="400" height="400" alt="image" src="https://github.com/user-attachments/assets/8a2d0ed9-387b-4693-9629-3f5640369a58" />
+Для QJG:
+<img width="400" height="400" alt="image" src="https://github.com/user-attachments/assets/2fe8cc66-ab27-4f40-ab12-f1b2c3ff116c" />
 
 
+#### Сравнение результатов 
+Для сравнения результатов необходимо скачать bed файлы для каждой из реплик. Качаем для 2-й и 3-й.
+<img width="600" height="80" alt="image" src="https://github.com/user-attachments/assets/c5c1aea1-96d9-4621-9a1d-4311506f5993" />
+ENCFF314NWK.bed.gz - для BEQ \
+ENCFF549JUT.bed.gz - для QJG
+
+
+
+### Бонусная часть 1
+Скачиваем bigwig файлы для каждой из реплики (все на h38)
+
+|ENCFF248TFX bigWig | fold change over control |	2 | QJG|
+|-------------------|--------------------------|------|----|
+|ENCFF123TXS bigWig | fold change over control |	3 | BEQ|
+
+После того как скачали построим матрицы ngsplot при помощи deeptools. Перед этим скачиваем файл с аннотацией (h38)
+
+    !wget https://hgdownload-test.gi.ucsc.edu/goldenPath/hg38/bigZips/genes/hg38.knownGene.gtf.gz
+    !zcat hg38.knownGene.gtf.gz | awk '$3 == "transcript"' | grep "^chr" > genes_only.gtf
+    ----------------------------------------------------------------------------------------------
+    %%time
+    !computeMatrix scale-regions \
+     -S ENCFF248TFX.bigWig \
+     -R genes_only.gtf \
+     -out matrix_QJG.tab.gz \
+     -a 2000 -b 2000 \
+     --regionBodyLength 4000 \
+     --skipZeros \
+     --missingDataAsZero \
+     --bin 50
+
+     %%time
+    !computeMatrix scale-regions \
+     -S ENCFF248TXS.bigWig \
+     -R genes_only.gtf \
+     -out matrix_BEQ.tab.gz \
+     -a 2000 -b 2000 \
+     --regionBodyLength 4000 \
+     --skipZeros \
+     --missingDataAsZero \
+     --bin 50
+
+    !plotHeatmap \
+     -m matrix_BEQ.tab.gz \
+     -out result_BEQ.png \
+     --colorMap YlGnBu \
+     --regionsLabel 'genes' \
+     --heatmapHeight 15 \
+     --plotTitle 'ngs_plot' &
+    
+     !plotHeatmap \
+     -m matrix_QJG.tab.gz \
+     -out result_QJG.png \
+     --colorMap YlGnBu \
+     --regionsLabel 'genes' \
+     --heatmapHeight 15 \
+     --plotTitle 'ngs_plot' &
 
